@@ -38,10 +38,10 @@ canvas{position:absolute;pointer-events:none}
 (function(){
 /* ====== TEXTOS (en este orden) — usa <b> para resaltar cifras ====== */
 var TEXTS=[
- "Sweet &amp; Coffee nace en <b>1997</b> como una empresa especializada en bebidas de café y una amplia variedad de postres, siendo su principal objetivo brindar una experiencia inolvidable.",
- "El primer local se apertura en el <b>C.C. Mall del Sol</b> con un equipo de <b>15 personas</b> que elaboraban postres y diferentes bebidas a base de café, convirtiéndose con los años en la cadena de cafeterías más grande a nivel nacional, con muchos locales, cada vez más cerca de sus clientes.",
- "Sweet &amp; Coffee es una cafetería que diariamente recibe a <b>miles de ecuatorianos y extranjeros</b> que buscan disfrutar de sus productos, acompañados de un servicio y ambiente acogedor.",
- "En la actualidad, son más de <b>100 locales</b> con un equipo que supera los <b>1000 colaboradores</b> con una cultura institucional enfocada en el servicio, los detalles, la innovación y la responsabilidad social."
+ "Sweet &amp; Coffee® nace en <b>1997</b> como una empresa es­pe­cia­li­zada en be­bi­das de café y una amplia va­rie­dad de postres, siendo su prin­ci­pal ob­je­tivo brin­dar una ex­pe­rien­cia inol­vi­da­ble.",
+ "El pri­mer local se aper­tura en el <b>C.C. Mall del Sol</b> con un equipo de <b>15 personas</b> que ela­bo­ra­ban postres y di­fe­ren­tes be­bi­das a base de café, con­vir­tién­dose con los años en la ca­dena de ca­fe­te­rías más grande a nivel na­cio­nal, con mu­chos lo­ca­les, cada vez más cerca de sus clien­tes.",
+ "Sweet &amp; Coffee® es una ca­fe­te­ría que dia­ria­mente re­cibe a <b>miles de ecuatorianos y ex­tran­je­ros</b> que bus­can disfru­tar de sus pro­duc­tos, acom­pa­ña­dos de un ser­vi­cio y am­biente aco­ge­dor.",
+ "En la ac­tua­li­dad, son más de <b>160 locales</b> con un equipo que su­pera los <b>1700 colaboradores</b> con una cul­tura ins­ti­tu­cio­nal en­fo­cada en el ser­vi­cio, los de­ta­lles, la in­no­va­ción y la res­pon­sa­bi­li­dad so­cial."
 ];
 var HOLD_LOGO=2800, BASE_MS=2600, MS_PER_WORD=210, AUTO=true, TURN_MS=1100, ANG=118;
 var AX=588, R=392, STRIPS=34, SPAN=330;   /* eje y radio del vaso (px del arte 1200x1500) */
@@ -126,14 +126,28 @@ function paperFor(i,k){
   function wrap(f){
     var L=[],cur=[],x=0;
     toks.forEach(function(tk){
-      g.font=fnt(tk.b,f);var wd=g.measureText(tk.w).width;
+      g.font=fnt(tk.b,f);var txt=tk.w.replace(/\u00AD/g,''),wd=g.measureText(txt).width;
       if(tk.sp){if(cur.length)cur.push({w:tk.w,b:tk.b,r:tk.r,x:x,wd:wd,sp:1}),x+=wd;return}
+      if(x+wd>WW){/* intenta cortar la palabra por sílabas */
+        var parts=tk.w.split('\u00AD');
+        for(var n=parts.length-1;n>0;n--){
+          var head=parts.slice(0,n).join('')+'-',hw=g.measureText(head).width;
+          if(x+hw<=WW){cur.push({w:head,b:tk.b,r:tk.r,x:x,wd:hw});L.push(cur);cur=[];x=0;txt=parts.slice(n).join('');wd=g.measureText(txt).width;break}
+        }
+      }
       if(x+wd>WW&&cur.length){while(cur.length&&cur[cur.length-1].sp)cur.pop();L.push(cur);cur=[];x=0}
-      cur.push({w:tk.w,b:tk.b,r:tk.r,x:x,wd:wd});x+=wd;
+      cur.push({w:txt,b:tk.b,r:tk.r,x:x,wd:wd});x+=wd;
     });
     while(cur.length&&cur[cur.length-1].sp)cur.pop();if(cur.length)L.push(cur);return L;
   }
   for(;fs>=20;fs--){lines=wrap(fs);lh=fs*1.42;if(lines.length*lh<=WH*.98)break}
+  /* justificado: reparte el espacio sobrante entre palabras (menos en la última línea) */
+  lines.forEach(function(L,li){
+    if(li===lines.length-1)return;
+    var last=L[L.length-1],n=L.filter(function(t){return t.sp}).length;if(!n)return;
+    var add=(WW-last.x-last.wd)/n,off=0;
+    L.forEach(function(t){t.x+=off;if(t.sp){t.wd+=add;off+=add}});
+  });
   var top=WT+(WH-lines.length*lh)/2;
   lines.forEach(function(L,li){
     var cy=top+(li+.5)*lh;
